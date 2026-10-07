@@ -133,6 +133,14 @@ Premissas: Claude Haiku 4.5 (US$ 1/M entrada, US$ 5/M saída), cerca de 1.500 to
 
 A tela do apresentador mostra chamadas, tokens e custo **medidos** pelo ledger, não estimados.
 
+## Benchmark: motor atual × modelo de decisão tipado (JEV)
+
+`bench/jev/` compara o motor do POC (regras + Claude Haiku + política) com o JEV (TypeSafe AI) nas mesmas janelas:
+latência, custo, concordância de nível e de sinais, acerto contra o roteiro sintético, consistência e dependência das regras.
+Resultado em `bench/jev/REPORT.md` (46 janelas em 06/10/2026: JEV ~5× mais rápido e ~24× mais barato por análise, concordância de nível 80%,
+100% dentro de 1 nível; acerto contra o roteiro 82% do motor atual × 76% do JEV, com o JEV escalando mais cedo). Como rodar: `bench/jev/README.md`.
+É prova de mecanismo com dados sintéticos, não medida de precisão em conversas reais.
+
 ## Limites deste POC (declarados)
 
 - Vocabulário codificado sintético; sem validação contra dataset rotulado; precisão e recall reais não foram medidos.

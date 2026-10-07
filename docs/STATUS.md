@@ -29,13 +29,13 @@
 - Open Graph para compartilhamento (LinkedIn): título "Safe Play · proteção infantil em chats de jogos", descrição, `metadataBase`, cartão Twitter e `app/opengraph-image.png` (1200×630: marca, "Detectar o padrão, não a frase", captura do jogo). Validado na URL pública. Commit `9cf9b9a`.
 - Texto de currículo/portfólio gerado com números verificados em 10/09: 25 pessoas distintas como jogadores (48 entradas), 99 análises com LLM (US$ 0,33 no total), 23–26 testes unitários, 3 etapas E2E, ~8,3 mil linhas, 37+ commits.
 
-## Ponto de parada (2026-09-11)
-- Nada pendente de commit. Container = Mac = GitHub em `9cf9b9a`. Vercel e Edge Functions no ar com essa versão. Banco: só a sessão GLOBAL (mundos apagados em 07/09; o que existir agora foi criado depois).
-- Primeira coisa da próxima sessão: perguntar se houve feedback dos colegas/banca; se o Fabio compartilhou no LinkedIn, checar o cartão no Post Inspector.
-- Pendências: ensaio final do roteiro (docs/roteiro-apresentacao.md); ajustes do feedback; opcional conectar repo na Vercel.
+## Sessão 5 (2026-09-22 a 2026-10-06)
+- Atividade 4 do curso (29/09): documento Word de 2 páginas (`Atividade 4/` na pasta do projeto) com a estratégia em funil (regras → classificador leve → LLM sob demanda → humano), vacina de padrões e conta de custo; grupo entregou 3 slides com esse racional.
+- Benchmark `bench/jev/`: JEV (TypeSafe) testado no playground (4 janelas) e depois em 46 janelas (13 do banco + 33 do replay offline dos roteiros pelo motor real, `bench/jev/replay.ts`). Relatório em `bench/jev/REPORT.md`.
+- Supabase ficou pausado por inatividade (plano gratuito) e foi restaurado pelo Fabio em 06/10.
 
-## Deploy público
-- Vercel: https://safe-play-poc.vercel.app (projeto `safe-play-poc`, deploy via CLI a partir do container; env NEXT_PUBLIC_* configuradas). Cenário falso positivo validado por E2E contra a URL pública.
-
-## Pendências antigas (v1, superadas)
-- Opcional: mover o projeto Supabase para São Paulo (o atual está em us-west-2; latência aceitável, medida acima).
+## Ponto de parada (2026-10-06)
+- Pendente de commit no Mac: `README.md`, `docs/STATUS.md`, `bench/jev/` (common.py, export.py, run_jev.py, replay.ts, report.py, README.md, .gitignore, REPORT.md, charts/). `bench/jev/data/` fica fora do git.
+- Decisões a tomar com o resultado: (1) JEV como camada 1 em 100% das janelas, com nível decidido pela política e LLM só para explicação; (2) a política simplificada sobre sinais do JEV (71%) precisa de calibração antes de substituir a atual; (3) JEV escala mais cedo que o motor (alto → crítico em 4 janelas) e marca `insistencia`/`isolamento` onde o motor não marca: amostrar essas janelas manualmente.
+- Próximos passos: ADR da camada 1; atualizar documento da Atividade 4 e diagrama (caixa 3 deixa de ser tracejada); conjunto de teste rotulado em PT-BR continua obrigatório antes de qualquer número de precisão.
+- Primeira coisa da próxima sessão: conferir se o commit acima foi feito e alinhar o container (`git fetch … && git reset --hard FETCH_HEAD`); checar se o Supabase não voltou a pausar.
