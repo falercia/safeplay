@@ -100,6 +100,7 @@ supabase functions deploy game-enter world-create world-join world-leave role-lo
 | Vercel / `.env.local` | `NEXT_PUBLIC_SUPABASE_URL` | sim | URL do projeto |
 | Vercel / `.env.local` | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | sim | chave anon/publishable |
 | Vercel / `.env.local` | `NEXT_PUBLIC_APP_ENV` | não | rótulo do ambiente |
+| Vercel | `CRON_SECRET` | recomendada | protege `/api/keepalive`; a Vercel envia o valor automaticamente nas chamadas do cron |
 | Edge Functions (secrets) | `GAME_ACCESS_CODE`, `MODERATOR_CODE`, `GUARDIAN_CODE`, `PRESENTER_SECRET` | sim | códigos de acesso por papel |
 | Edge Functions (secrets) | `ANTHROPIC_API_KEY` | não | sem ela, modo degradado por regras |
 | Edge Functions (secrets) | `ANTHROPIC_MODEL` | não | padrão `claude-haiku-4-5` |
@@ -111,6 +112,12 @@ supabase functions deploy game-enter world-create world-join world-leave role-lo
 ## Deploy na Vercel
 
 Importe o repositório (framework Next.js, sem configuração extra) e defina `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Cada push na branch principal gera um deploy.
+
+Hoje o repositório não está conectado à Vercel. O deploy é feito pela CLI (`npx vercel deploy --prod`, com token) ou pela API da Vercel a partir do GitHub público (`gitSource` com `falercia/safeplay`, ref `main`), que dispensa token local.
+
+### Keep-alive do Supabase
+
+O plano gratuito do Supabase pausa o projeto após cerca de 7 dias sem atividade. `vercel.json` agenda um cron diário (11:17 UTC) para `/api/keepalive`, que abre uma sessão anônima e lê uma linha de `world_lobby`. Defina `CRON_SECRET` no projeto da Vercel para que só o cron consiga chamar a rota. O keep-alive não reativa um projeto já pausado: nesse caso, restaure no painel do Supabase (cerca de 1 minuto). Decisão em [`docs/ADRS/0006-keepalive-supabase.md`](docs/ADRS/0006-keepalive-supabase.md).
 
 ## Segurança e privacidade
 
@@ -151,7 +158,19 @@ Resultado em `bench/jev/REPORT.md` (46 janelas em 06/10/2026: JEV ~5× mais ráp
 
 ## Roteiro de apresentação (5 a 7 minutos) e Plano B
 
-Veja [`docs/roteiro-apresentacao.md`](docs/roteiro-apresentacao.md). Estado atual do projeto em [`docs/STATUS.md`](docs/STATUS.md); decisões do redesign em [`docs/REDESIGN-v2.md`](docs/REDESIGN-v2.md).
+Veja [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) (checklist, links e papéis, roteiro e Plano B). Estado atual do projeto em [`docs/STATUS.md`](docs/STATUS.md); decisões do redesign em [`docs/REDESIGN-v2.md`](docs/REDESIGN-v2.md).
+
+## Documentação
+
+| Documento | Conteúdo |
+| --- | --- |
+| [`docs/PRODUCT.md`](docs/PRODUCT.md) | tese, usuários, escopo e fora de escopo |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | fluxo de uma mensagem, modelo de dados, segurança e operação |
+| [`docs/AI_GOVERNANCE.md`](docs/AI_GOVERNANCE.md) | human-in-the-loop, dados, custo e limitações |
+| [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) | roteiro de 5 a 7 minutos, links e papéis, Plano B |
+| [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md) | cenários, critérios e lacunas declaradas |
+| [`docs/ADRS/`](docs/ADRS/README.md) | decisões de arquitetura (0001 a 0006) |
+| [`bench/jev/REPORT.md`](bench/jev/REPORT.md) | comparativo motor atual × modelo de decisão tipado |
 
 ## Compartilhamento (Open Graph)
 

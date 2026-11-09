@@ -1,11 +1,22 @@
-# Roteiro de apresentação · Safe Play POC (5 a 7 minutos)
+# Roteiro de demonstração · Safe Play POC (5 a 7 minutos)
 
-Preparação (antes da apresentação), em https://safe-play-poc.vercel.app:
-1. Duas pessoas (ou duas janelas anônimas) entram pela tela inicial (**Jogar** → nome + código de acesso do jogo). A primeira cria um mundo; a segunda entra nele pelo lobby. Essa é a tela de jogo + chat.
-2. `/responsavel`: código de responsável + nome, escolher o mesmo mundo.
-3. `/moderacao`: código de moderação + nome.
-4. `/apresentador`: segredo do apresentador, selecionar o mundo, cenário **Risco progressivo**. Fica no notebook de quem apresenta; os avanços do roteiro entram no chat como falas dos dois jogadores.
-Dispor três janelas lado a lado: mundo (jogo + chat), painel do responsável e moderação. Os códigos estão nos secrets do Supabase (GAME_ACCESS_CODE, GUARDIAN_CODE, MODERATOR_CODE, PRESENTER_SECRET).
+URL pública: https://safe-play-poc.vercel.app. Os códigos de acesso ficam nos secrets das Edge Functions (`GAME_ACCESS_CODE`, `GUARDIAN_CODE`, `MODERATOR_CODE`, `PRESENTER_SECRET`) e nunca no repositório.
+
+## Antes de começar (checklist)
+
+1. **Supabase ativo.** O plano gratuito pausa o projeto após cerca de 7 dias sem uso. O cron diário `/api/keepalive` (ver `vercel.json` e ADR 0006) evita a pausa, mas não reativa um projeto já pausado: se o painel mostrar *Paused*, clique em *Restore project* e aguarde cerca de 1 minuto.
+2. **Banco limpo.** Em `/apresentador`, "apagar encerrados" e apagar mundos de teste.
+3. **Três janelas lado a lado:** mundo (jogo + chat), responsável e moderação. O apresentador fica no notebook de quem conduz.
+
+## Links e papéis
+
+| Papel | Rota | Acesso | Quem usa na demo |
+| --- | --- | --- | --- |
+| Jogador A (cria o mundo, é quem o responsável acompanha) | `/` → `/entrar` → `/lobby` → `/mundo/[código]` | nome + código do jogo | pessoa 1 ou janela anônima |
+| Jogador B | mesma rota, entra no mundo pelo lobby | nome + código do jogo | pessoa 2 ou segunda janela anônima |
+| Responsável | `/responsavel` | código de responsável + mundo | janela 2 |
+| Moderador | `/moderacao` | código de moderação | janela 3 |
+| Apresentador | `/apresentador` | código do apresentador | notebook de quem conduz |
 
 ## 0:00 · O problema em uma frase (30 s)
 "Plataformas analisam frases isoladas. Aliciamento é um padrão que se constrói ao longo do tempo. O Safe Play detecta o padrão, não a frase."

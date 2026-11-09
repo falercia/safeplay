@@ -25,5 +25,5 @@
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules", "supabase/functions/**/index.ts", "supabase/functions/_shared/deno/**", "e2e", "playwright-report", "test-results"]
+  "exclude": ["node_modules", "supabase/functions/**/index.ts", "supabase/functions/_shared/deno/**", "bench", "e2e", "playwright-report", "test-results"]
 }

@@ -486,7 +486,7 @@ function PresenterInner({ data, logout, presenterCode }: { data: RoleLoginResult
             </div>
             <ol className="mt-3 list-decimal space-y-1 pl-5 text-xs text-ink-300">
               <li>Ative um dos interruptores e avance o roteiro: o painel do responsável mostra “modo degradado” e o chat segue normal.</li>
-              <li>Se o Supabase cair, use o roteiro impresso (docs/roteiro-apresentacao.md) e as capturas de tela.</li>
+              <li>Se o Supabase cair, use o roteiro impresso (docs/DEMO_SCRIPT.md) e as capturas de tela.</li>
               <li>Se a internet cair, rode localmente com <code>pnpm dev</code> apontando para o mesmo projeto Supabase.</li>
             </ol>
           </Card>

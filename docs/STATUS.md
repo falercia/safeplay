@@ -1,4 +1,4 @@
-# Estado do projeto · atualizado 2026-09-11
+# Estado do projeto · atualizado 2026-11-09
 
 ## Pronto e verificado
 - Motor de risco, schema/RLS, Edge Functions, front-end: lint, typecheck, build, 20 testes unitários e testes SQL passando.
@@ -34,7 +34,21 @@
 - Benchmark `bench/jev/`: JEV (TypeSafe) testado no playground (4 janelas) e depois em 46 janelas (13 do banco + 33 do replay offline dos roteiros pelo motor real, `bench/jev/replay.ts`). Relatório em `bench/jev/REPORT.md`.
 - Supabase ficou pausado por inatividade (plano gratuito) e foi restaurado pelo Fabio em 06/10.
 
-## Ponto de parada (2026-10-06)
+## Sessão 6 (2026-11-09)
+- Diagnóstico: commit `45350ca` estava no GitHub e no Mac, mas **não compilava** (`bench/jev/replay.ts` entrava no typecheck do Next); um deploy de teste pela API da Vercel falhou por isso. Corrigido excluindo `bench` do `tsconfig.json`. Typecheck, lint, 26 testes e build passando.
+- Keep-alive do Supabase: `app/api/keepalive/route.ts` + `vercel.json` (cron diário 11:17 UTC), ADR 0006. Supabase segue pausado desde 14/10 (restauração manual no painel).
+- Documentação obrigatória criada: `docs/PRODUCT.md`, `ARCHITECTURE.md`, `AI_GOVERNANCE.md`, `DEMO_SCRIPT.md` (substitui `roteiro-apresentacao.md`), `TEST_PLAN.md` e `docs/ADRS/` (0001 a 0006; 0005 é a camada 1 em 100% das janelas, status proposta).
+- Token da Vercel do `safeplay.env` expirou (403). O deploy pode ser feito pelo conector da Vercel a partir do GitHub público (`gitSource` `falercia/safeplay`, ref `main`), sem token.
+- Curso: Atividade 5 do Projeto de Impacto é "Liderança e IA" (3 a 5 slides, prazo 10/11); a final "Lance sua solução" (8 a 14 slides) vence em 24/11. Slides da Atividade 5 em `Atividade 5/` na pasta do projeto.
+
+## Ponto de parada (2026-11-09)
+- Pendente de commit no Mac: `app/api/keepalive/route.ts`, `vercel.json`, `tsconfig.json`, `components/presenter/presenter-center.tsx`, `README.md`, `docs/STATUS.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/AI_GOVERNANCE.md`, `docs/DEMO_SCRIPT.md`, `docs/TEST_PLAN.md`, `docs/ADRS/*`, e `git rm docs/roteiro-apresentacao.md`.
+- Ações do Fabio: restaurar o Supabase no painel; definir `CRON_SECRET` no projeto da Vercel (valor no `safeplay.env`); gerar token novo da Vercel se quiser deploy pela CLI.
+- Depois do push: deploy de produção pela API da Vercel a partir do GitHub (`main`) e conferir `/api/keepalive` e a demo.
+- Decisões em aberto: calibração da política sobre sinais do JEV (ADR 0005), amostra manual das 11 janelas insistência/isolamento, "Abrir supervisão" na moderação, pausa protetiva em crítico.
+- Primeira coisa da próxima sessão: conferir commit e deploy, checar se o Supabase está ativo, e preparar a entrega final "Lance sua solução" (24/11).
+
+## Ponto de parada anterior (2026-10-06)
 - Pendente de commit no Mac: `README.md`, `docs/STATUS.md`, `bench/jev/` (common.py, export.py, run_jev.py, replay.ts, report.py, README.md, .gitignore, REPORT.md, charts/). `bench/jev/data/` fica fora do git.
 - Decisões a tomar com o resultado: (1) JEV como camada 1 em 100% das janelas, com nível decidido pela política e LLM só para explicação; (2) a política simplificada sobre sinais do JEV (71%) precisa de calibração antes de substituir a atual; (3) JEV escala mais cedo que o motor (alto → crítico em 4 janelas) e marca `insistencia`/`isolamento` onde o motor não marca: amostrar essas janelas manualmente.
 - Próximos passos: ADR da camada 1; atualizar documento da Atividade 4 e diagrama (caixa 3 deixa de ser tracejada); conjunto de teste rotulado em PT-BR continua obrigatório antes de qualquer número de precisão.
