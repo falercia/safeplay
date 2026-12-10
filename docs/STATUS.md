@@ -53,9 +53,10 @@
 - Verificado em produção (roteiro progressivo completo, 14 falas): JEV `ok` nas 14 análises (33 a 142 ms), LLM chamada 3 vezes (linha marcada do roteiro, Alto, linha final), JEV acrescentou `migracao_canal` antes das regras. Score 0 → 44 (Atenção) → 63 (Alto) → 100 (Crítico).
 - Vídeo da demo (1:28): `Safe_Play_entrega_final/Safe_Play_demo_bastidores.mp4`, gravado em produção. Pitch v23 (`Safe_Play_pitch_final_23.html`) com o vídeo embutido no slide 10 (arquivo precisa ficar na mesma pasta do HTML). PDF continua v22.
 - Versão narrada (voz pt-BR gerada offline com Piper, legenda = texto narrado, `.srt` ao lado): `Safe_Play_entrega_final/Safe_Play_demo_bastidores_narrado.mp4`, 1:28; o slide 10 da v23 usa esta. Fontes da narração em `scripts/narracao/`.
+- Pitch v24 (`Safe_Play_entrega_final/Safe_Play_pitch_final_24.html`) = v23 com o manifesto da v18 (missão, propósito, visão) no slide 15; o vídeo pausa ao sair do slide 10. Publicado com o app em https://safe-play-poc.vercel.app/pitch/index.html (`public/pitch/`, commit `77631dd`).
 
 ## Ponto de parada (2026-12-10)
-- Pendente de commit no Mac: `docs/STATUS.md`, `README.md`, `e2e/video/demo-video.spec.ts`, `scripts/montar_video.py`, `scripts/narracao/narracao.json`, `scripts/narracao/gerar.py`.
+- Pendente de commit no Mac: só `docs/STATUS.md` (esta atualização).
 - Token do Supabase novo (acesso completo) no `safeplay.env`; o token restrito gerado antes pode ser apagado no painel.
 - Supabase segue no plano gratuito (pausa após ~7 dias sem uso). Decisão do Fabio: transferir para a organização Pro depois da apresentação.
 - Mundos de teste das gravações apagados; os das gravações finais (`W-KZQ4`, `W-BYF2`) também.
