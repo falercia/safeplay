@@ -30,7 +30,7 @@ export const SignalContributionSchema = z.object({
   baseWeight: z.number(),
   contribution: z.number(),
   evidenceMessageIds: z.array(z.string()),
-  source: z.enum(["rule", "llm", "both"]),
+  source: z.enum(["rule", "llm", "both", "jev"]),
   confidence: z.number().min(0).max(1),
 });
 

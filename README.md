@@ -31,7 +31,8 @@ Os códigos ficam nos secrets das Edge Functions (`GAME_ACCESS_CODE`, `MODERATOR
 | Backend | Supabase Postgres + Auth anônimo + Realtime + RLS | persistência, presença, propagação em tempo real, isolamento por papel |
 | Funções | Supabase Edge Functions (Deno) | `game-enter`, `world-create`, `world-join`, `world-leave`, `role-login`, `send-message`, `demo-control`, `moderation-action` |
 | Motor de risco | TypeScript puro em `supabase/functions/_shared/risk` | compartilhado entre Edge Functions e testes (Vitest) |
-| IA | Claude (Haiku por padrão) via Edge Function | uma chamada estruturada por análise, apenas quando o orquestrador justifica |
+| IA camada 1 | JEV (TypeSafe System One) via Edge Function | classificador leve em 100% das janelas (probabilidade por sinal) |
+| IA explicadora | Claude (Haiku por padrão) via Edge Function | só explica alto e crítico, ou quando o moderador/roteiro pede |
 | Deploy | Vercel (front) + Supabase hospedado | https://safe-play-poc.vercel.app |
 
 ### Modelo de domínio
@@ -53,7 +54,11 @@ Score 0 a 100 → nível `baixo | atencao | alto | critico` (limiares 25/50/75),
 
 **Contenção nunca é automática**: em crítico o motor abre caso P1 (SLA 15 min), alerta o responsável e recomenda "contenção sugerida"; pausar o envio de mensagens é sempre uma ação do moderador humano (`moderation-action`), reversível e registrada.
 
-**Gatilho de LLM** (qualquer um): regra acima do limiar de atenção; 2+ sinais distintos na janela; N novas mensagens desde a última análise; reanálise do moderador; linha do roteiro marcada. Antes da chamada: orçamento diário, limite por sala, cooldown, cache por hash e circuit breaker. Sem LLM disponível, `degraded_mode=true` e o motor determinístico decide sozinho. Resposta validada com Zod, uma tentativa de reparação, depois fallback. A LLM nunca reduz o score abaixo do das regras (postura do projeto: errar para o alerta).
+**Camada 1 (JEV)**: toda análise envia a janela ao JEV com remetentes anonimizados (A/B) e texto normalizado. Sinais com probabilidade ≥ 0,70 que as regras não viram entram na política como fonte `jev`. Com o JEV ativo, a LLM só é chamada para explicar alto e crítico (ou reanálise do moderador e linha marcada do roteiro). Se o JEV falhar ou não houver chave, as regras seguem sozinhas. Detalhes em `docs/ADRS/0005`.
+
+**Bastidores** (`/bastidores`, acesso do apresentador): conversa ao vivo de um lado e, do outro, o que cada agente fez a cada mensagem (regras, JEV, política, LLM, escalonamento), com tempo e custo, e botões de avançar e reproduzir o roteiro.
+
+**Gatilho de LLM sem JEV** (qualquer um): regra acima do limiar de atenção; 2+ sinais distintos na janela; N novas mensagens desde a última análise; reanálise do moderador; linha do roteiro marcada. Antes da chamada: orçamento diário, limite por sala, cooldown, cache por hash e circuit breaker. Sem LLM disponível, `degraded_mode=true` e o motor determinístico decide sozinho. Resposta validada com Zod, uma tentativa de reparação, depois fallback. A LLM nunca reduz o score abaixo do das regras (postura do projeto: errar para o alerta).
 
 ## Executar localmente
 
@@ -104,6 +109,8 @@ supabase functions deploy game-enter world-create world-join world-leave role-lo
 | Edge Functions (secrets) | `GAME_ACCESS_CODE`, `MODERATOR_CODE`, `GUARDIAN_CODE`, `PRESENTER_SECRET` | sim | códigos de acesso por papel |
 | Edge Functions (secrets) | `ANTHROPIC_API_KEY` | não | sem ela, modo degradado por regras |
 | Edge Functions (secrets) | `ANTHROPIC_MODEL` | não | padrão `claude-haiku-4-5` |
+| Edge Functions (secrets) | `JEV_API_KEY` | não | camada 1 (TypeSafe); sem ela, motor só com regras + LLM pelos gatilhos antigos |
+| Edge Functions (secrets) | `JEV_MODEL`, `JEV_URL`, `JEV_TIMEOUT_MS` | não | padrões `jev-latest`, `https://api.typesafe.ai/v1/systemone`, 6000 |
 | Edge Functions (secrets) | `DAILY_BUDGET_USD`, `ROOM_LLM_CALL_LIMIT`, `LLM_COOLDOWN_SECONDS`, `LLM_MIN_NEW_MESSAGES`, `LLM_TIMEOUT_MS`, `LLM_MAX_TOKENS`, `LLM_PRICE_INPUT_PER_M`, `LLM_PRICE_OUTPUT_PER_M` | não | orçamento e preços (padrões: 2, 50, 15, 3, 8000, 600, 1, 5) |
 | Playwright | `E2E_BASE_URL`, `E2E_PRESENTER_SECRET`, `E2E_GAME_ACCESS_CODE`, `E2E_MODERATOR_CODE`, `E2E_GUARDIAN_CODE`, `E2E_STATE_FILE`, `PLAYWRIGHT_CHROMIUM_PATH` | para E2E | ver `playwright.config.ts` e `e2e/helpers.ts` |
 

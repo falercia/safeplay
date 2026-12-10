@@ -22,7 +22,7 @@ export type Trend = (typeof TRENDS)[number];
 export const RECOMMENDATIONS = ["observar", "conversar", "revisar", "acionar_suporte_humano"] as const;
 export type Recommendation = (typeof RECOMMENDATIONS)[number];
 
-export type SignalSource = "rule" | "llm" | "both";
+export type SignalSource = "rule" | "llm" | "both" | "jev";
 
 /** Mensagem mínima que o motor precisa. Nunca inclui dados do remetente além do id. */
 export interface WindowMessage {

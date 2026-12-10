@@ -82,7 +82,7 @@ export function TransparencyBody({ data }: { data: TransparencyData }) {
                       <td className="py-1.5">{signalLabel(c.signal)}</td>
                       <td className="py-1.5 text-right">{c.occurrences}</td>
                       <td className="py-1.5 text-right">{c.contribution}</td>
-                      <td className="py-1.5 text-right">{c.source}</td>
+                      <td className="py-1.5 text-right">{c.source === "jev" ? "JEV" : c.source === "llm" ? "LLM" : c.source === "both" ? "regra + LLM" : "regra"}</td>
                       <td className="py-1.5 font-mono text-[10px] text-ink-300">{c.evidenceMessageIds.map((id) => id.slice(0, 8)).join(", ")}</td>
                     </tr>
                   ))}

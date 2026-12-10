@@ -315,7 +315,7 @@ function CaseView({ kase, sessionId, now, world }: { kase: CaseRow; sessionId: s
                       <td className="py-1.5">{signalLabel(c.signal)}</td>
                       <td className="py-1.5 text-right">{Math.round(c.confidence * 100)}%</td>
                       <td className="py-1.5 text-right">{c.contribution}</td>
-                      <td className="py-1.5 text-right">{c.source}</td>
+                      <td className="py-1.5 text-right">{c.source === "jev" ? "JEV" : c.source === "llm" ? "LLM" : c.source === "both" ? "regra + LLM" : "regra"}</td>
                     </tr>
                   ))}
                 </tbody>

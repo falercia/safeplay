@@ -17,6 +17,7 @@ URL pública: https://safe-play-poc.vercel.app. Os códigos de acesso ficam nos 
 | Responsável | `/responsavel` | código de responsável + mundo | janela 2 |
 | Moderador | `/moderacao` | código de moderação | janela 3 |
 | Apresentador | `/apresentador` | código do apresentador | notebook de quem conduz |
+| Bastidores (agentes) | `/bastidores` | código do apresentador (escolhe o mundo) | telão: conversa + o que cada agente detectou |
 
 ## 0:00 · O problema em uma frase (30 s)
 "Plataformas analisam frases isoladas. Aliciamento é um padrão que se constrói ao longo do tempo. O Safe Play detecta o padrão, não a frase."

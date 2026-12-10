@@ -15,8 +15,10 @@ export interface EvaluateInput {
   previousLevel: Level | null;
   /** quando a avaliação anterior foi feita (para o piso de decaimento) */
   previousAt?: string | null;
-  /** sinais apontados pela LLM em avaliações anteriores desta sala (memória longitudinal) */
+  /** sinais apontados pela LLM ou pelo JEV em avaliações anteriores desta sala (memória longitudinal) */
   priorLlmHits?: SignalHit[];
+  /** camada 1: sinais fortes do JEV nesta janela (só entram os que regras e memória ainda não evidenciam) */
+  jevHits?: SignalHit[];
   glossary?: GlossaryTerm[];
   config?: ScoringConfig;
   /** tamanho da janela recente enviada à LLM e exibida ao moderador */
@@ -63,9 +65,17 @@ export function evaluate(input: EvaluateInput): EvaluateOutput {
     if (!knownIds.has(h.messageId) || seenLlm.has(key)) continue;
     if (deterministicHits.some((d) => d.signal === h.signal && d.messageId === h.messageId)) continue;
     seenLlm.add(key);
-    priorLlmHits.push({ ...h, source: "llm" });
+    priorLlmHits.push({ ...h, source: h.source === "jev" ? "jev" : "llm" });
   }
-  const ruleHits = [...deterministicHits, ...priorLlmHits];
+  // camada 1 (JEV): soma só sinais ainda sem evidência, para não contar duas vezes
+  const evidenced = new Set([...deterministicHits, ...priorLlmHits].map((h) => h.signal));
+  const jevHits: SignalHit[] = [];
+  for (const h of input.jevHits ?? []) {
+    if (!knownIds.has(h.messageId) || evidenced.has(h.signal)) continue;
+    evidenced.add(h.signal);
+    jevHits.push({ ...h, source: "jev" });
+  }
+  const ruleHits = [...deterministicHits, ...priorLlmHits, ...jevHits];
   const ruleScore = scoreHits(ruleHits, input.nowIso, config);
 
   // mensagem isolada vs padrão acumulado

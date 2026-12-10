@@ -8,7 +8,8 @@
 | Backend | Supabase Postgres, Auth anônimo, Realtime, RLS | persistência, presença, propagação, isolamento por papel |
 | Funções | Supabase Edge Functions (Deno) | `game-enter`, `world-create`, `world-join`, `world-leave`, `role-login`, `send-message`, `demo-control`, `moderation-action` |
 | Motor de risco | TypeScript puro em `supabase/functions/_shared/risk` | compartilhado entre Edge Functions e testes |
-| IA | Claude Haiku (configurável por `ANTHROPIC_MODEL`) | uma chamada estruturada por análise, só quando o orquestrador justifica |
+| IA camada 1 | JEV, TypeSafe System One (`JEV_API_KEY`, `JEV_MODEL`) | classificador leve em 100% das janelas: probabilidade por sinal, quem concentra, se vale escalar |
+| IA explicadora | Claude Haiku (configurável por `ANTHROPIC_MODEL`) | só explica alto e crítico (ou pedido do moderador/roteiro) |
 | Deploy | Vercel (front, cron de keep-alive) e Supabase hospedado | https://safe-play-poc.vercel.app |
 
 ## Fluxo de uma mensagem
@@ -18,11 +19,12 @@
 3. Um job de análise é criado e processado de forma assíncrona:
    - **MonitoringAgent:** monta a janela longitudinal (até 40 mensagens, meia-vida de 30 min) e a janela recente (12 mensagens).
    - **Regras** (`rules.ts`) rodam em toda mensagem; **CodedLanguageAgent** aplica o glossário sintético versionado.
-   - **Orquestrador** decide se chama a LLM: regra acima do limiar de atenção, 2+ sinais distintos, N mensagens novas, reanálise do moderador ou linha do roteiro marcada. Antes da chamada: orçamento diário, limite por sala, cooldown, cache por hash da janela e circuit breaker.
+   - **JEV (camada 1, ADR 0005)** lê a janela inteira em toda análise, com remetentes anonimizados (A/B), texto normalizado e tempos relativos. Sinais com probabilidade ≥ 0,70 que regras e memória ainda não evidenciaram entram como evidência na política (fonte `jev`). Timeout de 6 s; se falhar, as regras seguem sozinhas e o motivo fica em `details.jev`.
+   - **Orquestrador** decide se chama a LLM. Com o JEV ativo, a LLM só entra para explicar nível alto ou crítico (com mensagens novas desde a última chamada), reanálise do moderador ou linha do roteiro marcada. Sem JEV, valem os gatilhos antigos: regra acima do limiar de atenção, 2+ sinais distintos, N mensagens novas, reanálise do moderador ou linha do roteiro marcada. Antes da chamada: orçamento diário, limite por sala, cooldown, cache por hash da janela e circuit breaker.
    - **LLM** devolve JSON validado com Zod (uma tentativa de reparo, depois fallback). Ela sugere sinais; não decide.
    - **Política determinística** (`policy.ts`, `scoring.ts`) calcula score 0 a 100, nível (limiares 25/50/75), tendência, bônus de combinação e sequência, cap de ocorrência isolada em atenção e o foco de risco (`risk_focus_profile_id`). A LLM nunca reduz o score abaixo do das regras; divergências ficam registradas.
    - **ParentalProtectionAgent** gera o resumo leigo; **EscalationAgent** abre ou atualiza alerta e caso, sem duplicar, com prioridade e SLA (P1 15 min, P2 60 min, P3 240 min).
-4. Avaliação, sinais, alerta, caso e evento de auditoria são gravados e chegam por Realtime aos painéis autorizados.
+4. Avaliação, sinais, alerta, caso e evento de auditoria são gravados e chegam por Realtime aos painéis autorizados. `risk_assessments.details` guarda o que cada agente fez (regras, `jev`, `llmCall`, `timing`), e a tela `/bastidores` mostra isso mensagem a mensagem.
 
 ## Modelo de dados
 

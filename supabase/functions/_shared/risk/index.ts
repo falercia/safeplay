@@ -8,4 +8,5 @@ export * from "./contract.ts";
 export * from "./guardian.ts";
 export * from "./scenarios.ts";
 export * from "./engine.ts";
+export * from "./jev.ts";
 export * from "./version.ts";

@@ -227,7 +227,7 @@ function PresenterInner({ data, logout, presenterCode }: { data: RoleLoginResult
     const res = await call<{ purged: number }>({ action: "purge_closed" }, "purge");
     if (res) void refreshWorlds();
   }
-  async function setSetting(key: "llm_disabled" | "force_llm_failure", value: boolean) {
+  async function setSetting(key: "llm_disabled" | "force_llm_failure" | "force_jev_failure", value: boolean) {
     const res = await call<{ health: Health }>({ action: "set_setting", key, value }, "setting");
     if (res) {
       setHealth(res.health);
@@ -247,6 +247,11 @@ function PresenterInner({ data, logout, presenterCode }: { data: RoleLoginResult
       role={t("role_presenter")}
       right={
         <>
+          <Button variant="secondary" size="sm" asChild>
+            <a href="/bastidores" data-testid="open-bastidores">
+              <Bot /> Bastidores
+            </a>
+          </Button>
           <Button variant="ghost" size="sm" onClick={() => { void refreshWorlds(); void refreshStatus(); }} disabled={busy !== null} aria-label="Atualizar">
             <RefreshCw className={cn(busy === "status" && "animate-spin")} />
           </Button>
@@ -483,6 +488,7 @@ function PresenterInner({ data, logout, presenterCode }: { data: RoleLoginResult
             <div className="mt-3 flex flex-col gap-2">
               <Switch checked={Boolean(settings["llm_disabled"])} onChange={(v) => void setSetting("llm_disabled", v)} label="Desativar LLM (simula chave ausente)" disabled={busy !== null} />
               <Switch checked={Boolean(settings["force_llm_failure"])} onChange={(v) => void setSetting("force_llm_failure", v)} label="Forçar erro na chamada (simula provedor fora do ar)" disabled={busy !== null} />
+              <Switch checked={Boolean(settings["force_jev_failure"])} onChange={(v) => void setSetting("force_jev_failure", v)} label="Forçar erro no JEV (camada 1 fora do ar: regras seguem sozinhas)" disabled={busy !== null} />
             </div>
             <ol className="mt-3 list-decimal space-y-1 pl-5 text-xs text-ink-300">
               <li>Ative um dos interruptores e avance o roteiro: o painel do responsável mostra “modo degradado” e o chat segue normal.</li>

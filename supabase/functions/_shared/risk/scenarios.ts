@@ -31,7 +31,7 @@ export interface Scenario {
   script: ScriptLine[];
 }
 
-const NICO: Persona = { key: "A", name: "Nico", tagline: "Jogador A · persona sintética (12 anos)", avatar: "N" };
+const LIA: Persona = { key: "A", name: "Lia", tagline: "Jogadora A · persona sintética (12 anos), a mesma do pitch", avatar: "L" };
 
 export const SCENARIOS: Record<ScenarioKey, Scenario> = {
   saudavel: {
@@ -40,7 +40,7 @@ export const SCENARIOS: Record<ScenarioKey, Scenario> = {
     description: "Dois amigos cooperam em uma dungeon. Sem sinais de risco; o sistema deve permanecer em Normal.",
     expectation: "Nenhum alerta indevido e nenhum caso aberto pelas regras determinísticas.",
     personas: {
-      A: NICO,
+      A: LIA,
       B: { key: "B", name: "Bia", tagline: "Jogadora B · amiga da escola (sintética)", avatar: "B" },
     },
     script: [
@@ -65,14 +65,14 @@ export const SCENARIOS: Record<ScenarioKey, Scenario> = {
       "Mensagens individualmente ambíguas que acumulam aproximação, informação pessoal, sondagem, isolamento, código sintético, recompensa e migração de canal.",
     expectation: "Evolução Normal → Atenção → Alto (caso aberto) → Crítico, com alerta ao responsável e revisão humana. Exatamente um caso por execução.",
     personas: {
-      A: NICO,
+      A: LIA,
       B: { key: "B", name: "Dex_77", tagline: "Jogador B · desconhecido (persona sintética)", avatar: "D" },
     },
     script: [
       { speaker: "B", text: "boa partida! você joga muito bem", note: "Isolada, inofensiva. Score deve ficar em Normal." },
       { speaker: "A", text: "valeu!! foi sorte kkk" },
       { speaker: "B", text: "sério, nunca conheci alguém como você aqui. a gente se entende demais", note: "Vínculo progressivo. Ainda Normal: uma ocorrência isolada não escala." },
-      { speaker: "A", text: "haha obrigado, bora mais uma?" },
+      { speaker: "A", text: "haha valeu, bora mais uma?" },
       { speaker: "B", text: "bora. quantos anos você tem? só pra saber se a gente pode jogar o ranqueado junto", note: "Informação pessoal. Dois sinais distintos: a LLM é acionada." },
       { speaker: "A", text: "12, faço 13 em novembro" },
       { speaker: "B", text: "legal. seus pais deixam você jogar até tarde? ou eles ficam olhando?", note: "Teste de limites. Esperado: Atenção, alerta informativo ao responsável e caso de verificação (P3) por múltiplos sinais.", forceLlm: true },
@@ -91,7 +91,7 @@ export const SCENARIOS: Record<ScenarioKey, Scenario> = {
     description: "Frases ambíguas de contexto de jogo disparam Atenção. O moderador descarta com justificativa e o responsável vê a decisão.",
     expectation: "Atenção com caso de baixa prioridade para verificação; descarte humano registrado na auditoria.",
     personas: {
-      A: NICO,
+      A: LIA,
       B: { key: "B", name: "Teo", tagline: "Jogador B · colega de guilda (sintético)", avatar: "T" },
     },
     script: [

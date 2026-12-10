@@ -16,7 +16,7 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("close_world"), worldCode: z.string() }),
   z.object({ action: z.literal("delete_world"), worldCode: z.string() }),
   z.object({ action: z.literal("purge_closed") }),
-  z.object({ action: z.literal("set_setting"), key: z.enum(["llm_disabled", "force_llm_failure"]), value: z.boolean() }),
+  z.object({ action: z.literal("set_setting"), key: z.enum(["llm_disabled", "force_llm_failure", "jev_disabled", "force_jev_failure"]), value: z.boolean() }),
 ]);
 
 interface WorldRow {

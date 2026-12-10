@@ -33,7 +33,7 @@ export function SafetyPulse({
   const { t } = useT();
   const level: Level = latest?.level ?? "baixo";
   const score = latest?.score ?? 0;
-  const contributions = (latest?.details?.contributions ?? []).filter((c) => c.contribution > 0 || c.source === "llm");
+  const contributions = (latest?.details?.contributions ?? []).filter((c) => c.contribution > 0 || c.source === "llm" || c.source === "jev");
   const agents = latest?.details?.agentsInvoked ?? ["MonitoringAgent"];
   const isolated = latest?.details?.isolatedVsPattern ?? { lastMessageScore: 0, accumulatedScore: score };
 
@@ -94,7 +94,7 @@ export function SafetyPulse({
               <Badge key={c.signal} className={cn(c.contribution > 0 ? "level-badge" : "", levelClass(level))} title={`${c.occurrences}x · contribuição ${c.contribution} · fonte ${c.source}`}>
                 {signalLabel(c.signal)}
                 <span className="opacity-70">×{c.occurrences}</span>
-                {c.source !== "rule" ? <Bot className="size-3 opacity-70" aria-label="fonte LLM" /> : null}
+                {c.source !== "rule" ? <Bot className="size-3 opacity-70" aria-label={c.source === "jev" ? "fonte JEV" : "fonte LLM"} /> : null}
               </Badge>
             ))}
             {(latest?.details?.sequenceBonus ?? 0) > 0 ? (

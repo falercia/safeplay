@@ -1,9 +1,17 @@
 import type { Admin } from "./supabase.ts";
 import { sha256 } from "./supabase.ts";
 import { callClaude, claudeConfigFromEnv, ClaudeError, estimateCostUsd } from "./claude.ts";
+import { callJev, jevConfigFromEnv, JevError } from "./jev.ts";
 import {
   budgetGuard,
+  buildJevState,
   evaluate,
+  jevCostUsd,
+  jevHitsFrom,
+  jevQuestions,
+  parseJevAnswers,
+  strongSignals,
+  type JevReading,
   extractJson,
   LEVEL_LABEL,
   LEVEL_ORDER,
@@ -40,7 +48,7 @@ interface RoomRow {
 }
 interface SessionRow {
   id: string;
-  settings: { llm_disabled?: boolean; force_llm_failure?: boolean } | null;
+  settings: { llm_disabled?: boolean; force_llm_failure?: boolean; jev_disabled?: boolean; force_jev_failure?: boolean } | null;
 }
 interface MessageRow {
   id: string;
@@ -145,7 +153,7 @@ async function executeJob(admin: Admin, room: RoomRow, jobId: string, req: Analy
     admin.from("cases").select("id, status, priority, sla_due_at, level").eq("room_id", room.id).in("status", ["open", "in_review", "needs_context"]).maybeSingle<{ id: string; status: string; priority: number; sla_due_at: string; level: Level }>(),
     admin.from("cases").select("id, status, level, resolved_at").eq("room_id", room.id).in("status", ["confirmed", "dismissed", "contained"]).order("resolved_at", { ascending: false }).limit(1).maybeSingle<{ id: string; status: string; level: Level; resolved_at: string }>(),
     admin.from("system_state").select("value").eq("key", "budget").maybeSingle<{ value: BudgetSettings }>(),
-    admin.from("risk_signals").select("signal_key, evidence_message_ids, confidence, source, assessment_id").eq("room_id", room.id).in("source", ["llm", "both"]).order("created_at", { ascending: false }).limit(80),
+    admin.from("risk_signals").select("signal_key, evidence_message_ids, confidence, source, assessment_id").eq("room_id", room.id).in("source", ["llm", "both", "jev"]).order("created_at", { ascending: false }).limit(80),
   ]);
   const session = sessionRes.data;
   const messages: WindowMessage[] = ((msgRes.data ?? []) as MessageRow[])
@@ -172,15 +180,48 @@ async function executeJob(admin: Admin, room: RoomRow, jobId: string, req: Analy
     for (const id of row.evidence_message_ids ?? []) {
       const m = byId.get(id);
       if (!m) continue;
-      priorLlmHits.push({ signal: row.signal_key as SignalHit["signal"], messageId: id, senderId: m.senderId, at: m.createdAt, pattern: "sinal apontado pela LLM em avaliação anterior", confidence: Number(row.confidence ?? 0.6), source: "llm" });
+      const fromJev = row.source === "jev";
+      priorLlmHits.push({ signal: row.signal_key as SignalHit["signal"], messageId: id, senderId: m.senderId, at: m.createdAt, pattern: fromJev ? "sinal apontado pelo JEV em avaliação anterior" : "sinal apontado pela LLM em avaliação anterior", confidence: Number(row.confidence ?? 0.6), source: fromJev ? "jev" : "llm" });
     }
   }
   const memory = { previousAt: prev?.created_at ?? null, priorLlmHits };
 
   // ---- passada determinística ----
   const tRule = Date.now();
-  const prelim = evaluate({ messages, nowIso, previousScore: prev?.score ?? null, previousLevel: prev?.level ?? null, ...memory, glossary, windowSize: WINDOW_SIZE, hasOpenCase: Boolean(openCase) });
+  const rulesOnly = evaluate({ messages, nowIso, previousScore: prev?.score ?? null, previousLevel: prev?.level ?? null, ...memory, glossary, windowSize: WINDOW_SIZE, hasOpenCase: Boolean(openCase) });
   const ruleLatency = Date.now() - tRule;
+
+  // ---- camada 1: JEV em 100% das janelas (ADR 0005). Se falhar, as regras seguem sozinhas. ----
+  const jevCfg = jevConfigFromEnv();
+  let jevReading: JevReading | null = null;
+  let jevHits: SignalHit[] = [];
+  let jevInfo: Record<string, unknown> = { status: jevCfg ? "nao_executado" : "sem_chave" };
+  if (jevCfg && !session?.settings?.jev_disabled) {
+    const window = messages.slice(-WINDOW_SIZE);
+    const { state, senderBySlot } = buildJevState(window, prev ? { score: prev.score, level: prev.level } : null, rulesOnly.assessment.contributions.filter((c) => c.source === "rule" || c.source === "both"));
+    try {
+      const r = await callJev(jevCfg, state, jevQuestions(), Boolean(session?.settings?.force_jev_failure));
+      jevReading = parseJevAnswers(r.answers, senderBySlot);
+      jevHits = jevHitsFrom(jevReading, window, rulesOnly.hits);
+      jevInfo = {
+        status: "ok",
+        model: r.model,
+        latency_ms: r.latencyMs,
+        input_tokens: r.inputTokens,
+        cost_usd: jevCostUsd(r.inputTokens),
+        probs: jevReading.probs,
+        strong: strongSignals(jevReading),
+        added: jevHits.map((h) => h.signal),
+        concentrated: jevReading.concentrated,
+        escalate: jevReading.escalate,
+      };
+    } catch (e) {
+      jevInfo = { status: "erro", error: e instanceof JevError ? e.code : "desconhecido", model: jevCfg.model };
+    }
+  } else if (jevCfg) {
+    jevInfo = { status: "desligado", model: jevCfg.model };
+  }
+  const prelim = jevHits.length > 0 ? evaluate({ messages, nowIso, previousScore: prev?.score ?? null, previousLevel: prev?.level ?? null, ...memory, jevHits, glossary, windowSize: WINDOW_SIZE, hasOpenCase: Boolean(openCase) }) : rulesOnly;
 
   // ---- decisão de chamar a LLM ----
   const budgetSettings: BudgetSettings = {
@@ -192,7 +233,7 @@ async function executeJob(admin: Admin, room: RoomRow, jobId: string, req: Analy
   const lastLlmMaxSeq = lastLlm ? Math.max(0, ...messages.filter((m) => lastLlm.window_message_ids.includes(m.id)).map((m) => m.seq)) : 0;
   const newSinceLlm = messages.filter((m) => m.seq > lastLlmMaxSeq).length;
   const distinctInWindow = new Set(prelim.hits.filter((h) => prelim.windowMessageIds.includes(h.messageId)).map((h) => h.signal)).size;
-  const triggerReasons = shouldCallLlm({
+  const fallbackReasons = shouldCallLlm({
     ruleScore: prelim.assessment.ruleScore,
     distinctSignalsInWindow: distinctInWindow,
     newMessagesSinceLastLlm: newSinceLlm,
@@ -200,6 +241,14 @@ async function executeJob(admin: Admin, room: RoomRow, jobId: string, req: Analy
     scenarioForced: Boolean(req.forceLlm),
     minNewMessages: budgetSettings.min_new_messages,
   });
+  let triggerReasons = fallbackReasons;
+  if (jevReading) {
+    triggerReasons = [];
+    const highOrAbove = LEVEL_ORDER[prelim.assessment.level] >= LEVEL_ORDER.alto;
+    if (highOrAbove && (!lastLlm || newSinceLlm >= budgetSettings.min_new_messages)) triggerReasons.push("nivel_alto_ou_critico_explicar_com_evidencias");
+    if (req.moderatorRequested) triggerReasons.push("reanalise_solicitada_pelo_moderador");
+    if (req.forceLlm && LEVEL_ORDER[prelim.assessment.level] >= LEVEL_ORDER.atencao) triggerReasons.push("cenario_da_demo_solicitou_analise_real");
+  }
 
   let llm: LlmOutput | null = null;
   let degradedReason: string | null = null;
@@ -207,6 +256,7 @@ async function executeJob(admin: Admin, room: RoomRow, jobId: string, req: Analy
   let modelUsed: string | null = null;
   let budgetReason: string | null = null;
   let cached = false;
+  let llmCostUsd = 0;
 
   if (triggerReasons.length > 0) {
     const cfg = claudeConfigFromEnv();
@@ -248,6 +298,7 @@ async function executeJob(admin: Admin, room: RoomRow, jobId: string, req: Analy
           }
           llmLatency = Date.now() - tLlm;
           const cost = estimateCostUsd(modelUsed, totalIn, totalOut);
+          llmCostUsd = cost;
           await admin.from("usage_ledger").insert({ session_id: room.session_id, room_id: room.id, job_id: jobId, model: modelUsed, input_tokens: totalIn, output_tokens: totalOut, est_cost_usd: cost, cached: false, status: parsed.ok ? "ok" : "error" });
           if (parsed.ok) {
             llm = parsed.value;
@@ -274,6 +325,7 @@ async function executeJob(admin: Admin, room: RoomRow, jobId: string, req: Analy
     previousScore: prev?.score ?? null,
     previousLevel: prev?.level ?? null,
     ...memory,
+    jevHits,
     glossary,
     windowSize: WINDOW_SIZE,
     llm,
@@ -305,7 +357,17 @@ async function executeJob(admin: Admin, room: RoomRow, jobId: string, req: Analy
       degraded: a.degraded,
       method: a.method,
       window_message_ids: a.windowMessageIds,
-      details: { ...a, budgetReason, cached, triggerType: req.triggerType },
+      details: {
+        ...a,
+        budgetReason,
+        cached,
+        triggerType: req.triggerType,
+        triggerMessageId: req.triggerMessageId ?? null,
+        jev: jevInfo,
+        llmCall: { called: llm !== null && !cached, cached, reasons: triggerReasons, latency_ms: llmLatency, cost_usd: llmCostUsd, model: modelUsed, degraded_reason: degradedReason },
+        timing: { rules_ms: ruleLatency, jev_ms: (jevInfo.latency_ms as number | undefined) ?? null, llm_ms: llmLatency, total_ms: Date.now() - t0 },
+        rulesOnlyScore: rulesOnly.assessment.ruleScore,
+      },
       rules_version: a.rulesVersion,
       model: modelUsed,
     })
@@ -467,6 +529,7 @@ async function executeJob(admin: Admin, room: RoomRow, jobId: string, req: Analy
         degraded: a.degraded,
         degraded_reason: degradedReason,
         cached,
+        jev: { status: jevInfo.status, latency_ms: jevInfo.latency_ms ?? null, cost_usd: jevInfo.cost_usd ?? null, added: jevInfo.added ?? [] },
         rule_latency_ms: ruleLatency,
         llm_latency_ms: llmLatency,
         recommended_action: esc.recommendedAction,

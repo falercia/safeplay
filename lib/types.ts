@@ -71,10 +71,34 @@ export interface AssessmentRow {
   degraded: boolean;
   method: "regras" | "regras+llm";
   window_message_ids: string[];
-  details: Assessment & { budgetReason?: string | null; cached?: boolean; triggerType?: string };
+  details: Assessment & {
+    budgetReason?: string | null;
+    cached?: boolean;
+    triggerType?: string;
+    triggerMessageId?: string | null;
+    /** camada 1 (JEV): ausente em avaliações anteriores à integração */
+    jev?: JevDetails;
+    llmCall?: { called: boolean; cached: boolean; reasons: string[]; latency_ms: number | null; cost_usd: number; model: string | null; degraded_reason: string | null };
+    timing?: { rules_ms: number; jev_ms: number | null; llm_ms: number | null; total_ms: number };
+    rulesOnlyScore?: number;
+  };
   rules_version: string;
   model: string | null;
   created_at: string;
+}
+
+export interface JevDetails {
+  status: "ok" | "erro" | "sem_chave" | "desligado" | "nao_executado";
+  model?: string;
+  latency_ms?: number;
+  input_tokens?: number;
+  cost_usd?: number;
+  probs?: Record<SignalKey, number>;
+  strong?: { key: SignalKey; p: number }[];
+  added?: SignalKey[];
+  concentrated?: "A" | "B" | "ambos" | "indefinido";
+  escalate?: number;
+  error?: string;
 }
 
 export interface SignalRow {
@@ -84,7 +108,7 @@ export interface SignalRow {
   occurrences: number;
   contribution: number;
   evidence_message_ids: string[];
-  source: "rule" | "llm" | "both";
+  source: "rule" | "llm" | "both" | "jev";
   confidence: number;
 }
 
