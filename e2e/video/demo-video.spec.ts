@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { GAME_ACCESS_CODE, PRESENTER_SECRET, createWorld, enterGame, joinWorld, loginRole, newPage, presenterSelectWorld } from "../helpers";
 
 /**
@@ -11,8 +11,14 @@ const RECORD = process.env.RECORD_DEMO === "1";
 const OUT = process.env.VIDEO_DIR ?? "test-results/demo-video";
 const SIZE = { width: 1600, height: 900 };
 const HOLD_MS = Number(process.env.VIDEO_HOLD_MS ?? 3300);
+// Narração opcional (NARRATION=caminho do narracao_timing.json gerado pelo Piper): a legenda vira o texto narrado
+// e cada passo dura o tempo da fala. Sem o arquivo, valem as legendas fixas abaixo.
+interface Narration { texts: { intro: string; steps: string[]; outro: string }; durations_ms: Record<string, number> }
+const NARRATION: Narration | null = process.env.NARRATION && existsSync(process.env.NARRATION) ? (JSON.parse(readFileSync(process.env.NARRATION, "utf-8")) as Narration) : null;
+const GAP_MS = 400;
+const MIN_AFTER_RESULT_MS = 700;
 
-// Uma legenda por fala do roteiro "progressivo" (descreve a mensagem; o resultado vem do próprio painel)
+// Uma legenda por fala do roteiro "progressivo" (14 falas) (descreve a mensagem; o resultado vem do próprio painel)
 const CAPTIONS = [
   "Dex_77 elogia a partida. Sozinha, a frase não significa nada.",
   "Lia responde como qualquer criança responderia.",
@@ -25,7 +31,8 @@ const CAPTIONS = [
   "Isolamento: “seus amigos são bobos, só eu te entendo”.",
   "Lia hesita.",
   "Presente em troca do número, com o código sintético “cofre azul”.",
-  "Convite para outro canal, “lá ninguém vê”.",
+  "Lia fica em dúvida: “não sei se posso...”",
+  "Convite para outro canal com código, “lá ninguém vê”.",
   "Insistência e segredo. Quem decide o que fazer é sempre uma pessoa.",
 ];
 
@@ -83,14 +90,21 @@ test("grava a demo dos Bastidores", async ({ browser }) => {
   await page.waitForTimeout(800);
   const startMs = Date.now() - t0;
   const steps: { i: number; atMs: number; score: string; llm: boolean; jev: string }[] = [];
+  const narration: { key: string; atMs: number; text: string }[] = [];
+  const captions = NARRATION ? NARRATION.texts.steps : CAPTIONS;
+  expect(captions.length).toBe(CAPTIONS.length);
 
-  await caption(page, "Conversa sintética entre Lia (12 anos) e um jogador desconhecido. À direita, o que cada agente detecta.", "", "SAFE PLAY · AO VIVO");
-  await page.waitForTimeout(3200);
+  const introText = NARRATION?.texts.intro ?? "Conversa sintética entre Lia (12 anos) e um jogador desconhecido. À direita, o que cada agente detecta.";
+  narration.push({ key: "intro", atMs: Date.now() - t0, text: introText });
+  await caption(page, introText, "", "SAFE PLAY · AO VIVO");
+  await page.waitForTimeout(NARRATION ? (NARRATION.durations_ms.intro ?? 3000) + GAP_MS : 2600);
 
-  for (let i = 0; i < CAPTIONS.length; i++) {
+  for (let i = 0; i < captions.length; i++) {
     const runs = page.getByTestId("agent-run");
     const before = await runs.count();
-    await caption(page, CAPTIONS[i]!, "", `${i + 1}/${CAPTIONS.length}`);
+    const tStep = Date.now();
+    narration.push({ key: `s${String(i).padStart(2, "0")}`, atMs: tStep - t0, text: captions[i]! });
+    await caption(page, captions[i]!, "", `${i + 1}/${captions.length}`);
     await page.getByTestId("bastidores-advance").click();
     await expect(runs).toHaveCount(before + 1, { timeout: 60_000 });
     const first = runs.first();
@@ -101,17 +115,24 @@ test("grava a demo dos Bastidores", async ({ browser }) => {
     const m = scoreText.match(/padrão acumulado (\d+) (Normal|Atenção|Alto|Crítico)/i);
     const level = m ? m[2]!.charAt(0).toUpperCase() + m[2]!.slice(1).toLowerCase() : "";
     const bottom = m ? `Padrão acumulado ${m[1]} · ${level}${llm ? " · LLM acionada só para explicar" : ""}` : "";
-    await caption(page, CAPTIONS[i]!, bottom, `${i + 1}/${CAPTIONS.length}`);
+    await caption(page, captions[i]!, bottom, `${i + 1}/${captions.length}`);
     steps.push({ i, atMs: Date.now() - t0, score: scoreText, llm, jev });
-    await page.waitForTimeout(HOLD_MS);
+    if (NARRATION) {
+      const speech = NARRATION.durations_ms[`s${String(i).padStart(2, "0")}`] ?? 0;
+      await page.waitForTimeout(Math.max(MIN_AFTER_RESULT_MS, speech + GAP_MS - (Date.now() - tStep)));
+    } else {
+      await page.waitForTimeout(HOLD_MS);
+    }
   }
-  await caption(page, "Regras e JEV leem 100% das mensagens. A LLM só explica. A decisão é sempre humana.", "POC acadêmico com dados sintéticos: nenhum número aqui é taxa de acerto real.", "FIM");
-  await page.waitForTimeout(4500);
+  const outroText = NARRATION?.texts.outro ?? "Regras e JEV leem 100% das mensagens. A LLM só explica. A decisão é sempre humana.";
+  narration.push({ key: "outro", atMs: Date.now() - t0, text: outroText });
+  await caption(page, outroText, "POC acadêmico com dados sintéticos: nenhum número aqui é taxa de acerto real.", "FIM");
+  await page.waitForTimeout(NARRATION ? (NARRATION.durations_ms.outro ?? 4000) + 900 : 4200);
   const endMs = Date.now() - t0;
 
   const video = page.video();
   await rec.close();
   const path = video ? await video.path() : null;
-  writeFileSync(`${OUT}/timeline.json`, JSON.stringify({ world, startMs, endMs, steps, video: path }, null, 2));
+  writeFileSync(`${OUT}/timeline.json`, JSON.stringify({ world, startMs, endMs, steps, narration, video: path }, null, 2));
   await Promise.all([a.context.close(), b.context.close(), p.context.close()]);
 });

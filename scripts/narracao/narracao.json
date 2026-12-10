@@ -1,0 +1,20 @@
+{
+  "intro": "Isto é o Safe Play rodando de verdade. Uma conversa sintética entre a Lia, de doze anos, e um desconhecido. À direita, o que cada agente detecta.",
+  "steps": [
+    "Um elogio isolado não diz nada. Regras e JEV analisam, e o score fica em zero.",
+    "A Lia responde normalmente.",
+    "Vínculo acelerado. O sinal aparece, mas uma frase sozinha não vira alerta.",
+    "O Safe Play não julga a última frase. Ele lê a conversa inteira.",
+    "Pergunta de idade. Agora são dois sinais diferentes.",
+    "A Lia conta que tem doze anos.",
+    "Ele quer saber se os pais estão olhando. O padrão sobe para atenção, e o responsável recebe um aviso em linguagem simples.",
+    "Uma resposta inocente não apaga o que já aconteceu.",
+    "Isolamento. O nível vai para alto, e a conversa entra na fila de revisão humana.",
+    "Só agora a LLM entra, para explicar o padrão com evidências. O JEV responde em milissegundos, por frações de centavo.",
+    "Presente em troca do número, com um código sintético. O nível chega a crítico.",
+    "A Lia hesita.",
+    "Convite para outro aplicativo, onde ninguém vê. O moderador recebe o caso com prioridade máxima.",
+    "Pressão e segredo. Mesmo assim, o sistema não pune ninguém sozinho."
+  ],
+  "outro": "Regras e JEV leem cem por cento das mensagens. A LLM só explica. A decisão final é sempre de uma pessoa."
+}

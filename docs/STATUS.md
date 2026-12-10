@@ -48,14 +48,18 @@
 - Plano B: interruptor "Forçar erro no JEV" na Central (`force_jev_failure`).
 - Persona A dos roteiros virou "Lia", a mesma do pitch (resolve o pendente Lia x Nico).
 - Vídeo curto: `e2e/video/demo-video.spec.ts` grava os Bastidores (RECORD_DEMO=1) e `scripts/montar_video.py` corta para ≤ 90 s.
-- Verificado no container: lint, typecheck, 33 testes, build e `deno check` das functions. **Não** verificado contra o Supabase real (projeto pausado, credenciais no Mac).
-- Produção na Vercel ainda roda o commit `d6137b0`; `3db34aa` nunca foi publicado.
+- Verificado no container: lint, typecheck, 33 testes, build e `deno check` das functions.
+- Publicado em 10/12: commit `de8cdb0` na Vercel (produção), migration `20261210000100_jev_layer` aplicada e registrada, secret `JEV_API_KEY` definido, as 8 functions publicadas. Supabase restaurado no painel.
+- Verificado em produção (roteiro progressivo completo, 14 falas): JEV `ok` nas 14 análises (33 a 142 ms), LLM chamada 3 vezes (linha marcada do roteiro, Alto, linha final), JEV acrescentou `migracao_canal` antes das regras. Score 0 → 44 (Atenção) → 63 (Alto) → 100 (Crítico).
+- Vídeo da demo (1:28): `Safe_Play_entrega_final/Safe_Play_demo_bastidores.mp4`, gravado em produção. Pitch v23 (`Safe_Play_pitch_final_23.html`) com o vídeo embutido no slide 10 (arquivo precisa ficar na mesma pasta do HTML). PDF continua v22.
+- Versão narrada (voz pt-BR gerada offline com Piper, legenda = texto narrado, `.srt` ao lado): `Safe_Play_entrega_final/Safe_Play_demo_bastidores_narrado.mp4`, 1:28; o slide 10 da v23 usa esta. Fontes da narração em `scripts/narracao/`.
 
 ## Ponto de parada (2026-12-10)
-- Pendente de commit no Mac: todos os arquivos de `git status` da sessão 7 (lista no comando entregue na conversa).
-- Ações do Fabio: restaurar o Supabase `ygwfghnwgqrzfwibmnwr` no painel; abrir o Mac para o bridge (credenciais em `safeplay.env`).
-- Depois: aplicar a migration, `supabase secrets set JEV_API_KEY=…`, publicar `send-message`, `demo-control`, `moderation-action`; deploy de produção pela API da Vercel (`gitSource` `main`); rodar o roteiro progressivo nos Bastidores; gravar o vídeo; apagar mundos de teste.
-- Primeira coisa da próxima sessão: conferir se o JEV respondeu de verdade (`details.jev.status = ok`) numa avaliação real.
+- Pendente de commit no Mac: `docs/STATUS.md`, `README.md`, `e2e/video/demo-video.spec.ts`, `scripts/montar_video.py`, `scripts/narracao/narracao.json`, `scripts/narracao/gerar.py`.
+- Token do Supabase novo (acesso completo) no `safeplay.env`; o token restrito gerado antes pode ser apagado no painel.
+- Supabase segue no plano gratuito (pausa após ~7 dias sem uso). Decisão do Fabio: transferir para a organização Pro depois da apresentação.
+- Mundos de teste das gravações apagados; os das gravações finais (`W-KZQ4`, `W-BYF2`) também.
+- Primeira coisa da próxima sessão: perguntar como foi a apresentação e decidir a transferência do Supabase.
 
 ## Ponto de parada anterior (2026-11-09)
 - Pendente de commit no Mac: `app/api/keepalive/route.ts`, `vercel.json`, `tsconfig.json`, `components/presenter/presenter-center.tsx`, `README.md`, `docs/STATUS.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/AI_GOVERNANCE.md`, `docs/DEMO_SCRIPT.md`, `docs/TEST_PLAN.md`, `docs/ADRS/*`, e `git rm docs/roteiro-apresentacao.md`.
