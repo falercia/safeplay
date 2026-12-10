@@ -58,6 +58,8 @@ Score 0 a 100 → nível `baixo | atencao | alto | critico` (limiares 25/50/75),
 
 **Bastidores** (`/bastidores`, acesso do apresentador): conversa ao vivo de um lado e, do outro, o que cada agente fez a cada mensagem (regras, JEV, política, LLM, escalonamento), com tempo e custo, e botões de avançar e reproduzir o roteiro.
 
+**Pitch publicado com o app**: `public/pitch/index.html` (deck HTML de 16 slides, setas navegam, F tela cheia, N notas) com o vídeo narrado no slide 10, servido em `/pitch/index.html`.
+
 **Vídeo da demo** (≤ 1:30): `RECORD_DEMO=1 NARRATION=<narracao_timing.json> pnpm exec playwright test e2e/video` grava os Bastidores em produção (variáveis `E2E_*` como nos testes); `python3 scripts/montar_video.py <pasta> <saida.mp4> <pasta_dos_wavs>` corta, mixa a narração e gera o `.srt`. Narração: `scripts/narracao/` (Piper, voz pt-BR offline).
 
 **Gatilho de LLM sem JEV** (qualquer um): regra acima do limiar de atenção; 2+ sinais distintos na janela; N novas mensagens desde a última análise; reanálise do moderador; linha do roteiro marcada. Antes da chamada: orçamento diário, limite por sala, cooldown, cache por hash e circuit breaker. Sem LLM disponível, `degraded_mode=true` e o motor determinístico decide sozinho. Resposta validada com Zod, uma tentativa de reparação, depois fallback. A LLM nunca reduz o score abaixo do das regras (postura do projeto: errar para o alerta).
